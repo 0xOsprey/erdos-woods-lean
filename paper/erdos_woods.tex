@@ -1,0 +1,211 @@
+\documentclass[11pt]{amsart}
+\usepackage[letterpaper,textwidth=6.25in,textheight=8.85in,centering,headsep=16pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{amsthm,booktabs}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+
+\hypersetup{
+  pdftitle={Formalizing the Erdos-Woods Conjecture in Lean 4},
+  pdfauthor={0xOsprey}
+}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\DeclareMathOperator{\rad}{rad}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\title[The Erd\H{o}s--Woods conjecture in Lean 4]
+      {\large The Erd\H{o}s--Woods conjecture in Lean~4:\\pure-Mathlib conditional $abc$ reduction, $k=2$ sharpness, and effective instantiation}
+\author{0xOsprey}
+\date{December 13, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We present a two-layer Lean~4 (\texttt{v4.34.1}) formalization of the
+Erd\H{o}s--Woods conjecture. First, in a standalone \emph{pure-Mathlib} module
+(\texttt{ErdosWoodsConditional.lean}, $587$ lines, zero \texttt{OAI} imports),
+we prove unconditionally that $k=2$ admits infinitely many Erd\H{o}s--Woods
+pairs (starting with $(75, 1215)$) and prove conditionally that any explicit
+$abc$ bound at $\varepsilon = 1/2$ with constant $C \ge 3$ implies Langevin's
+upper bound $y+1 < C^2$ for $k=3$ pairs, finiteness of $m$-term pairs for all
+$m \ge 3$ (including the \texttt{FormalConjectures/ErdosProblems/850.lean}
+formulation), and the full existential Erd\H{o}s--Woods conjecture on $\N$ via
+Bertrand's postulate across \texttt{Nat.Prime}/\texttt{|}, \texttt{Nat.primeFactors},
+prime-divisor sets, and \texttt{rad}. Second, in \texttt{ErdosWoods.lean}
+($133$ lines), we prove $3 \le \texttt{cutoff}(1/2)$ and instantiate the
+conditional machinery with \texttt{explicit\_abc\_bound} from OpenAI's
+\texttt{openai/math} library (commit \texttt{0a7d702}). All exported theorems
+compile with zero \texttt{sorry}s and report strictly standard Lean axioms
+\texttt{[propext, Classical.choice, Quot.sound]}.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Trust Architecture}
+
+The Erd\H{o}s--Woods conjecture asserts that there exists a positive integer
+$k \in \N$ such that every pair $x, y \in \N$ satisfying
+\[
+  \forall\, i < k,\quad \{p \text{ prime} : p \mid (x + i)\} = \{p \text{ prime} : p \mid (y + i)\}
+\]
+must satisfy $x = y$ (equivalently, in pure first-order arithmetic using only
+\texttt{Nat.Prime} and divisibility, $\forall i < k,\; \forall p\text{ prime},\;
+p \mid x+i \iff p \mid y+i$). Notice that $k = 2$ fails famously, e.g.\ for
+$(75, 1215)$ since $75 = 3\cdot 5^2$, $1215 = 3^5\cdot 5$, $76 = 2^2\cdot 19$,
+and $1216 = 2^6\cdot 19$.
+
+By a classical observation of Langevin \cite{Langevin1993}, an effective $abc$
+inequality bounds $k=3$ Erd\H{o}s--Woods pairs, leaving only finitely many
+exceptions, and combining finiteness at $k=3$ with Bertrand's postulate yields a
+concrete $k$ ruling out all distinct pairs.
+
+To make the trust boundary completely transparent, our Lean~4 formalization is
+split cleanly into two modules:
+\begin{enumerate}
+  \item \textbf{Pure-Mathlib layer (\texttt{lean/ErdosWoodsConditional.lean}, $587$ lines):}
+        imports \emph{only} Mathlib ($3{,}213$ build jobs) and proves both unconditional
+        $k=2$ sharpness and the complete conditional reduction $abc \implies$
+        Erd\H{o}s--Woods for any constant $C \ge 3$ at $\varepsilon = 1/2$.
+  \item \textbf{Instantiated layer (\texttt{lean/ErdosWoods.lean}, $133$ lines):}
+        imports \texttt{OAI.NumberTheory.ABC.Effective.Main} from
+        \texttt{openai/math} \cite{OAIMath} ($9{,}494$ build jobs) and instantiates
+        all theorems unconditionally using \texttt{explicit\_abc\_bound (1 / 2)}.
+\end{enumerate}
+
+\begin{remark}[Distinction from Erd\H{o}s Problem \#850]\label{rem:850}
+In \texttt{openai/math}, $\texttt{cutoff}(1/2)$ is a symbolic four-level exponential
+tower. Consequently, instantiating with \texttt{explicit\_abc\_bound (1/2)}
+settles the full existential conjecture ($\exists k$) and proves
+\texttt{erdos\_850\_solutions\_finite} (finiteness of $k=3$ pairs in the
+\texttt{FormalConjectures/ErdosProblems/850.lean} sense), rather than proving
+emptyness of $k=3$ solutions unconditionally.
+\end{remark}
+
+\section{Unconditional $k = 2$ Sharpness}
+
+In \texttt{ErdosWoodsConditional.lean}, we verify the classic smallest $k=2$
+witness and prove infinitude of $k=2$ counterexamples:
+
+\begin{theorem}[\texttt{erdos\_woods\_k2\_pair\_75\_1215} \& \texttt{erdos\_woods\_k2\_infinite}]
+We have $0 < 75 < 1215$ with $(75+i)$ and $(1215+i)$ sharing the same prime
+divisors for $i \in \{0, 1\}$. Moreover, the explicit family
+\[
+  \texttt{k2Witness}(r) := \bigl(2^{r+2} - 2,\; 2^{r+2}(2^{r+2} - 2)\bigr) \qquad (r \in \N)
+\]
+produces infinitely many pairs $0 < x < y$ sharing all prime factors on $\{x, y\}$
+and $\{x+1, y+1\}$ (both in \texttt{Nat.Prime}/\texttt{|} form and in
+\texttt{Nat.primeFactors} form).
+\end{theorem}
+
+The key identity is $y + 1 = 2^{r+2}(2^{r+2} - 2) + 1 = (2^{r+2} - 1)^2 = (x+1)^2$,
+so $\rad(x+1) = \rad(y+1)$ while $2 \mid (2^{r+2} - 2)$ implies
+$\rad(2^{r+2} a) = \rad(a)$ for $a = 2^{r+2} - 2$.
+
+\section{Conditional Langevin Bound via the Coprime $abc$ Triple}
+
+Suppose $1 \le x < y$ is a $k=3$ Erd\H{o}s--Woods pair: $(x+i)$ and $(y+i)$
+share all prime factors for $i \in \{0, 1, 2\}$.
+
+\begin{lemma}[\texttt{primeFactors\_prod\_dvd\_sub\_of\_primeFactors\_eq}]
+If $p \mid y(y+1)(y+2)$, then $p \mid y + i$ and hence $p \mid x + i$ for some
+$i \in \{0,1,2\}$, forcing $p \mid (y+i)-(x+i) = y - x$. Therefore
+\[
+  R := \rad\bigl(y(y+1)(y+2)\bigr) \mid (y - x), \qquad\text{so } R \le y - x < y + 1.
+\]
+\end{lemma}
+
+Applying any effective $abc$ bound $c \le C \cdot \rad(abc)^{3/2}$ ($C \ge 3$) to
+the coprime triple
+\[
+  a = y(y+2),\qquad b = 1,\qquad c = (y+1)^2
+\]
+satisfies $a + b = c$, $\gcd(a,b) = 1$, and $\rad(abc) = \rad(y(y+1)(y+2)) = R$.
+Squaring gives
+\[
+  (y+1)^4 \le C^2 R^3 < C^2 (y+1)^3 \implies y + 1 < C^2,
+\]
+formalized as \texttt{langevin\_k3\_bound\_of\_abc}. This immediately implies
+finiteness for $k=3$ (\texttt{langevin\_k3\_finite\_of\_abc}), for all $m \ge 3$
+(\texttt{langevin\_ge3\_finite\_of\_abc}), and for the symmetric predicate
+$\{p : p_1 \ne p_2 \wedge \bigwedge_{i=0}^2 \texttt{primeFactors}(p_1+i) = \texttt{primeFactors}(p_2+i)\}$
+(\texttt{erdos\_850\_solutions\_finite\_of\_abc}), after ruling out $0$ and $1$
+via \texttt{primeFactors\_eq\_of\_zero}.
+
+\section{Full Existential Conjecture via Bertrand's Postulate}
+
+Taking $k = C^2 + 1$: if $0 < a < b$ share prime factors on $i < C^2 + 1$, then
+$b + 1 < C^2$. By Mathlib's Bertrand postulate
+(\texttt{Nat.exists\_prime\_lt\_and\_le\_two\_mul}), there exists a prime $p$ with
+$b < p \le 2b$. Setting $i = p - b < C^2 + 1$, $p$ divides $b + i = p$, so
+$p \mid a + i$, contradicting $0 < a + i < p$.
+
+We handle the $x = 0$ and $y = 0$ boundary cases separately for each formulation:
+\begin{itemize}
+  \item For \texttt{Nat.primeFactors} and \texttt{radNat}, $0$ and $1$ share
+        $\emptyset$ (and radical $1$) at $i = 0$ and are separated at $i = 1$
+        since $2 \nmid 1$.
+  \item For \texttt{Nat.Prime}/\texttt{|} and prime-divisor sets, any Bertrand
+        prime $p > y$ already separates $0$ from $y > 0$ at $i = 0$ since
+        $p \mid 0$ whereas $p \nmid y$.
+\end{itemize}
+Both strict ($i < k$) and closed-interval ($i \le k$) variants are proved in
+\texttt{ErdosWoodsConditional.lean}.
+
+\section{Unconditional Instantiation and Kernel Audit}
+
+In \texttt{ErdosWoods.lean}, we prove \texttt{cutoff\_three\_le} ($3 \le \texttt{cutoff}(1/2)$)
+and instantiate the conditional theorems with \texttt{explicit\_abc\_bound (1 / 2)}
+to obtain unconditional theorems \texttt{langevin\_k3\_bound},
+\texttt{langevin\_k3\_finite}, \texttt{langevin\_ge3\_finite},
+\texttt{erdos\_850\_solutions\_finite}, \texttt{erdos\_woods\_conjecture\_pos},
+\texttt{erdos\_woods\_conjecture}, \texttt{erdos\_woods\_conjecture\_le},
+\texttt{erdos\_woods\_conjecture\_prime\_dvd},
+\texttt{erdos\_woods\_conjecture\_prime\_dvd\_le},
+\texttt{erdos\_woods\_conjecture\_primeSet}, and
+\texttt{erdos\_woods\_conjecture\_radical}.
+
+\begin{itemize}
+  \item Zero \texttt{sorry}s, zero custom axioms across all $720$ lines of Lean~\texttt{v4.34.1}.
+  \item \texttt{CONDITIONAL\_BUILD\_EXIT\_CODE=0} ($3{,}213$ Mathlib-only jobs);
+        \texttt{BUILD\_EXIT\_CODE=0} ($9{,}494$ jobs).
+  \item \texttt{\#print axioms} returns strictly
+        \texttt{[propext, Classical.choice, Quot.sound]} for all $14$ audited
+        theorems and upstream \texttt{explicit\_abc\_bound}.
+\end{itemize}
+
+\subsection*{Acknowledgments}
+Created in collaboration with \textbf{Antigravity}. The unconditional module
+\texttt{lean/ErdosWoods.lean} builds directly on OpenAI's
+\texttt{OAI.NumberTheory.ABC.Effective} library in \texttt{openai/math}
+(commit \texttt{0a7d702}).
+
+\begin{thebibliography}{9}
+
+\bibitem{OAIMath}
+OpenAI,
+\emph{openai/math: Explicit effective $abc$ inequality in Lean 4},
+commit \texttt{0a7d702}, Dec.~12, 2026,
+\url{https://github.com/openai/math}.
+
+\bibitem{Langevin1993}
+M.~Langevin,
+\emph{Cas d'\'egalit\'e pour le th\'eor\`eme de Mason et applications de la conjecture $(abc)$},
+C.\ R.\ Acad.\ Sci.\ Paris S\'er.\ I Math.\ \textbf{317} (1993), no.~5, 441--444.
+
+\end{thebibliography}
+
+\end{document}
