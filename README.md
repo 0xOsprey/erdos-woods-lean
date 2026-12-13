@@ -8,7 +8,7 @@ A machine-verified Lean 4 (`v4.34.1`) formalization of the **Erdős–Woods conj
 2. **Unconditional Instantiation Layer ([`lean/ErdosWoods.lean`](lean/ErdosWoods.lean), 133 lines):**
    - Proves `cutoff_three_le : 3 ≤ cutoff (1 / 2)` and instantiates all theorems unconditionally from `OAI.NumberTheory.ABC.Effective.explicit_abc_bound` in OpenAI's [`openai/math`](https://github.com/openai/math) (commit [`0a7d702`](https://github.com/openai/math/tree/0a7d702)).
 
-Created by **0xOsprey** and **Antigravity**.
+Created by **0xOsprey** and **Antigravity**. · 📄 **[Full Paper (PDF)](paper/erdos_woods.pdf)**
 
 ---
 
@@ -129,7 +129,8 @@ AXIOMS_EXIT_CODE=0
 | :--- | ---: | :--- |
 | [`lean/ErdosWoodsConditional.lean`](lean/ErdosWoodsConditional.lean) | 587 | Pure-Mathlib conditional `abc ⇒ Erdős–Woods` + unconditional `k = 2` infinitude |
 | [`lean/ErdosWoods.lean`](lean/ErdosWoods.lean) | 133 | Unconditional instantiation via `OAI.NumberTheory.ABC.Effective.explicit_abc_bound` |
-| [`paper/erdos_woods.tex`](paper/erdos_woods.tex) | 211 | LaTeX write-up (`amsart`) |
+| [`paper/erdos_woods.pdf`](paper/erdos_woods.pdf) | 3 pp. | Compiled publication PDF |
+| [`paper/erdos_woods.tex`](paper/erdos_woods.tex) | 212 | LaTeX write-up (`amsart`) |
 | [`paper/erdos_woods.md`](paper/erdos_woods.md) | 31 | Concise research summary |
 | [`verify/verify_erdos_woods.py`](verify/verify_erdos_woods.py) | 172 | Standalone stdlib Python exhaustive checks on `(75, 1215)`, `k = 2` family, `x = 0`, and Bertrand witnesses |
 

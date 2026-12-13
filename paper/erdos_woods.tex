@@ -35,6 +35,7 @@
 \begin{document}
 
 \begin{abstract}
+\begin{sloppypar}
 We present a two-layer Lean~4 (\texttt{v4.34.1}) formalization of the
 Erd\H{o}s--Woods conjecture. First, in a standalone \emph{pure-Mathlib} module
 (\texttt{ErdosWoodsConditional.lean}, $587$ lines, zero \texttt{OAI} imports),
@@ -42,7 +43,7 @@ we prove unconditionally that $k=2$ admits infinitely many Erd\H{o}s--Woods
 pairs (starting with $(75, 1215)$) and prove conditionally that any explicit
 $abc$ bound at $\varepsilon = 1/2$ with constant $C \ge 3$ implies Langevin's
 upper bound $y+1 < C^2$ for $k=3$ pairs, finiteness of $m$-term pairs for all
-$m \ge 3$ (including the \texttt{FormalConjectures/ErdosProblems/850.lean}
+$m \ge 3$ (including the \texttt{FormalConjectures/\allowbreak ErdosProblems/\allowbreak 850.lean}
 formulation), and the full existential Erd\H{o}s--Woods conjecture on $\N$ via
 Bertrand's postulate across \texttt{Nat.Prime}/\texttt{|}, \texttt{Nat.primeFactors},
 prime-divisor sets, and \texttt{rad}. Second, in \texttt{ErdosWoods.lean}
@@ -51,6 +52,7 @@ conditional machinery with \texttt{explicit\_abc\_bound} from OpenAI's
 \texttt{openai/math} library (commit \texttt{0a7d702}). All exported theorems
 compile with zero \texttt{sorry}s and report strictly standard Lean axioms
 \texttt{[propext, Classical.choice, Quot.sound]}.
+\end{sloppypar}
 \end{abstract}
 
 \maketitle
@@ -81,7 +83,7 @@ split cleanly into two modules:
         $k=2$ sharpness and the complete conditional reduction $abc \implies$
         Erd\H{o}s--Woods for any constant $C \ge 3$ at $\varepsilon = 1/2$.
   \item \textbf{Instantiated layer (\texttt{lean/ErdosWoods.lean}, $133$ lines):}
-        imports \texttt{OAI.NumberTheory.ABC.Effective.Main} from
+        imports \texttt{OAI.\allowbreak NumberTheory.\allowbreak ABC.\allowbreak Effective.\allowbreak Main} from
         \texttt{openai/math} \cite{OAIMath} ($9{,}494$ build jobs) and instantiates
         all theorems unconditionally using \texttt{explicit\_abc\_bound (1 / 2)}.
 \end{enumerate}
@@ -91,8 +93,8 @@ In \texttt{openai/math}, $\texttt{cutoff}(1/2)$ is a symbolic four-level exponen
 tower. Consequently, instantiating with \texttt{explicit\_abc\_bound (1/2)}
 settles the full existential conjecture ($\exists k$) and proves
 \texttt{erdos\_850\_solutions\_finite} (finiteness of $k=3$ pairs in the
-\texttt{FormalConjectures/ErdosProblems/850.lean} sense), rather than proving
-emptyness of $k=3$ solutions unconditionally.
+\texttt{FormalConjectures/\allowbreak ErdosProblems/\allowbreak 850.lean} sense), rather than proving
+emptiness of $k=3$ solutions unconditionally.
 \end{remark}
 
 \section{Unconditional $k = 2$ Sharpness}
@@ -134,6 +136,7 @@ the coprime triple
   a = y(y+2),\qquad b = 1,\qquad c = (y+1)^2
 \]
 satisfies $a + b = c$, $\gcd(a,b) = 1$, and $\rad(abc) = \rad(y(y+1)(y+2)) = R$.
+\begin{sloppypar}
 Squaring gives
 \[
   (y+1)^4 \le C^2 R^3 < C^2 (y+1)^3 \implies y + 1 < C^2,
@@ -144,6 +147,7 @@ finiteness for $k=3$ (\texttt{langevin\_k3\_finite\_of\_abc}), for all $m \ge 3$
 $\{p : p_1 \ne p_2 \wedge \bigwedge_{i=0}^2 \texttt{primeFactors}(p_1+i) = \texttt{primeFactors}(p_2+i)\}$
 (\texttt{erdos\_850\_solutions\_finite\_of\_abc}), after ruling out $0$ and $1$
 via \texttt{primeFactors\_eq\_of\_zero}.
+\end{sloppypar}
 
 \section{Full Existential Conjecture via Bertrand's Postulate}
 
@@ -162,29 +166,26 @@ We handle the $x = 0$ and $y = 0$ boundary cases separately for each formulation
         prime $p > y$ already separates $0$ from $y > 0$ at $i = 0$ since
         $p \mid 0$ whereas $p \nmid y$.
 \end{itemize}
+\begin{sloppypar}
 Both strict ($i < k$) and closed-interval ($i \le k$) variants are proved in
 \texttt{ErdosWoodsConditional.lean}.
+\end{sloppypar}
 
 \section{Unconditional Instantiation and Kernel Audit}
 
 In \texttt{ErdosWoods.lean}, we prove \texttt{cutoff\_three\_le} ($3 \le \texttt{cutoff}(1/2)$)
 and instantiate the conditional theorems with \texttt{explicit\_abc\_bound (1 / 2)}
-to obtain unconditional theorems \texttt{langevin\_k3\_bound},
-\texttt{langevin\_k3\_finite}, \texttt{langevin\_ge3\_finite},
-\texttt{erdos\_850\_solutions\_finite}, \texttt{erdos\_woods\_conjecture\_pos},
-\texttt{erdos\_woods\_conjecture}, \texttt{erdos\_woods\_conjecture\_le},
-\texttt{erdos\_woods\_conjecture\_prime\_dvd},
-\texttt{erdos\_woods\_conjecture\_prime\_dvd\_le},
-\texttt{erdos\_woods\_conjecture\_primeSet}, and
-\texttt{erdos\_woods\_conjecture\_radical}.
+to obtain the following unconditional theorems (all reporting strictly standard
+axioms \texttt{[propext, Classical.choice, Quot.sound]} with zero \texttt{sorry}s):
 
 \begin{itemize}
-  \item Zero \texttt{sorry}s, zero custom axioms across all $720$ lines of Lean~\texttt{v4.34.1}.
-  \item \texttt{CONDITIONAL\_BUILD\_EXIT\_CODE=0} ($3{,}213$ Mathlib-only jobs);
-        \texttt{BUILD\_EXIT\_CODE=0} ($9{,}494$ jobs).
-  \item \texttt{\#print axioms} returns strictly
-        \texttt{[propext, Classical.choice, Quot.sound]} for all $14$ audited
-        theorems and upstream \texttt{explicit\_abc\_bound}.
+  \item \texttt{langevin\_k3\_bound}, \texttt{langevin\_k3\_finite}, \texttt{langevin\_ge3\_finite}
+  \item \texttt{erdos\_850\_solutions\_finite}
+  \item \texttt{erdos\_woods\_conjecture\_pos}, \texttt{erdos\_woods\_conjecture}, \texttt{erdos\_woods\_conjecture\_le}
+  \item \texttt{erdos\_woods\_conjecture\_prime\_dvd}, \texttt{erdos\_woods\_conjecture\_prime\_dvd\_le}
+  \item \texttt{erdos\_woods\_conjecture\_primeSet}, \texttt{erdos\_woods\_conjecture\_radical}
+  \item Builds: \texttt{CONDITIONAL\_BUILD\_EXIT\_CODE=0} ($3{,}213$ Mathlib-only jobs) and
+        \texttt{BUILD\_EXIT\_CODE=0} ($9{,}494$ full jobs), across $720$ lines of Lean~\texttt{v4.34.1}.
 \end{itemize}
 
 \subsection*{Acknowledgments}
